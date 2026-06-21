@@ -1,0 +1,176 @@
+import json
+import sys
+import os
+from pathlib import Path
+
+try:
+    import click
+except ImportError:
+    print("请先安装依赖: pip install click")
+    sys.exit(1)
+
+from .processor import TravelDataProcessor, load_travel_day_from_json, load_travel_day_from_dict
+from .generator import MemoirGenerator, format_markdown, format_json
+
+
+SAMPLES_DIR = Path(__file__).parent.parent / "samples"
+
+
+@click.group()
+@click.version_option(version="1.0.0", prog_name="memoirgen")
+def cli():
+    """MemoirGen - 杭州数字导游游记整理工具
+
+    将一天内的打卡点、照片备注、消费记录、收藏景点和手写片段
+    整理成一份可分享的游记草稿。
+    """
+    pass
+
+
+@cli.command()
+@click.argument("input_file", type=click.Path(exists=True, dir_okay=False))
+@click.option("-o", "--output", "output_file", type=click.Path(dir_okay=False),
+              help="输出文件路径，默认输出到控制台")
+@click.option("-f", "--format", "output_format", type=click.Choice(["markdown", "json", "both"]),
+              default="markdown", help="输出格式（markdown/json/both），默认markdown")
+def generate(input_file, output_file, output_format):
+    """从输入的JSON数据生成游记草稿
+
+    INPUT_FILE: 旅游数据JSON文件路径
+    """
+    try:
+        travel_day = load_travel_day_from_json(input_file)
+    except Exception as e:
+        click.echo(f"❌ 读取输入文件失败: {e}", err=True)
+        sys.exit(1)
+
+    processor = TravelDataProcessor(travel_day)
+    result = processor.process()
+
+    generator = MemoirGenerator(result, travel_day.date)
+    output = generator.generate()
+
+    _write_output(output, output_file, output_format)
+
+
+@cli.command()
+@click.option("--type", "sample_type",
+              type=click.Choice(["city_walk", "food_tour", "family_tour", "all"]),
+              default="all", help="样例类型，默认all")
+@click.option("-o", "--output-dir", "output_dir", type=click.Path(file_okay=False),
+              help="输出目录，默认为当前目录下的 output/")
+@click.option("-f", "--format", "output_format", type=click.Choice(["markdown", "json", "both"]),
+              default="markdown", help="输出格式，默认markdown")
+def sample(sample_type, output_dir, output_format):
+    """使用内置样例数据生成游记草稿
+
+    包含三种样例：城市漫步(city_walk)、美食探店(food_tour)、亲子游(family_tour)
+    """
+    if output_dir:
+        out_dir = Path(output_dir)
+    else:
+        out_dir = Path.cwd() / "output"
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    sample_map = {
+        "city_walk": "city_walk.json",
+        "food_tour": "food_tour.json",
+        "family_tour": "family_tour.json",
+    }
+
+    samples_to_run = ["city_walk", "food_tour", "family_tour"] if sample_type == "all" else [sample_type]
+
+    for name in samples_to_run:
+        sample_file = SAMPLES_DIR / sample_map[name]
+        if not sample_file.exists():
+            click.echo(f"⚠️  样例文件不存在: {sample_file}")
+            continue
+
+        click.echo(f"📝 正在生成样例: {name}")
+        try:
+            travel_day = load_travel_day_from_json(str(sample_file))
+        except Exception as e:
+            click.echo(f"❌ 读取样例文件失败: {e}", err=True)
+            continue
+
+        processor = TravelDataProcessor(travel_day)
+        result = processor.process()
+
+        generator = MemoirGenerator(result, travel_day.date)
+        output = generator.generate()
+
+        output_file = str(out_dir / f"{name}_memoir")
+        _write_output(output, output_file, output_format)
+        click.echo(f"✅ 已生成: {output_file}")
+
+
+@cli.command()
+def list_samples():
+    """列出所有可用的样例类型"""
+    samples = [
+        ("city_walk", "城市漫步", "西湖沿线经典路线，包含断桥、苏堤、雷峰塔等"),
+        ("food_tour", "美食探店", "河坊街、南宋御街美食之旅"),
+        ("family_tour", "亲子游", "宋城、龙井村亲子一日游"),
+    ]
+    click.echo("可用样例类型:\n")
+    for key, name, desc in samples:
+        click.echo(f"  {key:<15} {name:<8} {desc}")
+
+
+@cli.command()
+@click.argument("sample_type", type=click.Choice(["city_walk", "food_tour", "family_tour"]))
+@click.option("-o", "--output", "output_file", type=click.Path(dir_okay=False),
+              help="输出文件路径，默认输出到控制台")
+def export_sample(sample_type, output_file):
+    """导出样例数据JSON模板
+
+    SAMPLE_TYPE: 样例类型（city_walk/food_tour/family_tour）
+    """
+    sample_map = {
+        "city_walk": "city_walk.json",
+        "food_tour": "food_tour.json",
+        "family_tour": "family_tour.json",
+    }
+    sample_file = SAMPLES_DIR / sample_map[sample_type]
+
+    with open(sample_file, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    if output_file:
+        with open(output_file, "w", encoding="utf-8") as f:
+            f.write(content)
+        click.echo(f"✅ 样例数据已导出到: {output_file}")
+    else:
+        click.echo(content)
+
+
+def _write_output(output, output_file, output_format):
+    if output_format == "markdown" or output_format == "both":
+        md_content = format_markdown(output)
+        if output_file:
+            md_path = output_file if output_file.endswith(".md") else output_file + ".md"
+            with open(md_path, "w", encoding="utf-8") as f:
+                f.write(md_content)
+            click.echo(f"✅ Markdown游记已保存: {md_path}")
+        else:
+            click.echo(md_content)
+
+    if output_format == "json" or output_format == "both":
+        json_content = format_json(output)
+        if output_file:
+            json_path = output_file if output_file.endswith(".json") else output_file + ".json"
+            with open(json_path, "w", encoding="utf-8") as f:
+                f.write(json_content)
+            click.echo(f"✅ JSON数据已保存: {json_path}")
+        else:
+            click.echo("\n--- JSON 数据 ---\n")
+            click.echo(json_content)
+
+
+def main():
+    cli()
+
+
+if __name__ == "__main__":
+    main()

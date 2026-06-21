@@ -1,0 +1,257 @@
+{
+  "date": "2026-06-19",
+  "known_locations": [
+    {
+      "name": "河坊街",
+      "aliases": ["清河坊"],
+      "category": "美食街"
+    },
+    {
+      "name": "南宋御街",
+      "aliases": ["中山中路"],
+      "category": "历史街区"
+    }
+  ],
+  "checkins": [
+    {
+      "location": "清河坊",
+      "start_time": "10:00",
+      "end_time": "12:30",
+      "notes": "从河坊街东口进入，人已经很多了。两边都是老字号和小吃店，香味飘了一路。",
+      "privacy": "public"
+    },
+    {
+      "location": "南宋御街",
+      "start_time": "13:00",
+      "end_time": "15:00",
+      "notes": "和河坊街相连，这条街更安静一些，有很多文艺小店和咖啡馆。",
+      "privacy": "public"
+    },
+    {
+      "location": "西湖银泰",
+      "start_time": "15:30",
+      "end_time": "17:00",
+      "notes": "顺便逛了逛商场，有空调凉快一下。",
+      "privacy": "public"
+    },
+    {
+      "location": "河坊街",
+      "start_time": "17:30",
+      "end_time": "20:00",
+      "notes": "晚上又回到河坊街吃晚饭，灯光亮起来后感觉更热闹了。",
+      "privacy": "public"
+    },
+    {
+      "location": "私人会所",
+      "start_time": "20:30",
+      "end_time": "22:00",
+      "privacy": "sensitive"
+    }
+  ],
+  "photos": [
+    {
+      "photo_id": "F001",
+      "location": "河坊街",
+      "time": "10:15",
+      "note": "河坊街牌坊",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F002",
+      "location": "河坊街",
+      "time": "10:30",
+      "note": "定胜糕刚出炉，热气腾腾",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F003",
+      "location": "河坊街",
+      "time": "10:30",
+      "note": "定胜糕刚出炉，热气腾腾",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F004",
+      "location": "河坊街",
+      "time": "10:45",
+      "note": "葱包桧，酥脆可口",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F005",
+      "location": "河坊街",
+      "time": "11:15",
+      "note": "胡庆余堂中药博物馆",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F006",
+      "location": "河坊街",
+      "time": "11:45",
+      "note": "武大郎卖炊饼的表演",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F007",
+      "location": "河坊街",
+      "time": "12:00",
+      "note": "叫花童子鸡，荷叶包裹香气扑鼻",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F008",
+      "location": "南宋御街",
+      "time": "13:30",
+      "note": "南宋御街石板路",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F009",
+      "location": "南宋御街",
+      "time": "14:00",
+      "note": "文庙前的梧桐树",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F010",
+      "location": "西湖银泰",
+      "time": "16:00",
+      "note": "下午茶提拉米苏",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F011",
+      "location": "河坊街",
+      "time": "18:00",
+      "note": "夜晚的河坊街灯火通明",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F012",
+      "location": "河坊街",
+      "time": "18:30",
+      "note": "知味观小笼包",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F013",
+      "location": "河坊街",
+      "time": "19:00",
+      "note": "东坡肉，肥而不腻",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F014",
+      "location": "河坊街",
+      "time": "19:30",
+      "note": "龙井虾仁，清爽鲜美",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "F015",
+      "location": "私人会所",
+      "time": "21:00",
+      "note": "敏感照片",
+      "privacy": "sensitive"
+    }
+  ],
+  "expenses": [
+    {
+      "amount": 15,
+      "location": "河坊街",
+      "time": "10:30",
+      "category": "美食",
+      "description": "定胜糕 x2",
+      "privacy": "public"
+    },
+    {
+      "amount": 12,
+      "location": "河坊街",
+      "time": "10:45",
+      "category": "美食",
+      "description": "葱包桧 x2",
+      "privacy": "public"
+    },
+    {
+      "amount": 68,
+      "location": "河坊街",
+      "time": "12:00",
+      "category": "美食",
+      "description": "叫花童子鸡半只",
+      "privacy": "public"
+    },
+    {
+      "amount": 88,
+      "location": "南宋御街",
+      "time": "14:00",
+      "category": "餐饮",
+      "description": "文艺咖啡馆：手冲咖啡+蛋糕",
+      "privacy": "public"
+    },
+    {
+      "amount": 58,
+      "location": "西湖银泰",
+      "time": "16:00",
+      "category": "餐饮",
+      "description": "下午茶套餐",
+      "privacy": "public"
+    },
+    {
+      "amount": 328,
+      "location": "河坊街",
+      "time": "19:00",
+      "category": "美食",
+      "description": "知味观晚餐：小笼包+东坡肉+龙井虾仁+西湖莼菜汤",
+      "privacy": "public"
+    },
+    {
+      "amount": 25,
+      "location": "河坊街",
+      "time": "19:45",
+      "category": "美食",
+      "description": "桂花糖藕",
+      "privacy": "public"
+    },
+    {
+      "amount": 1888,
+      "location": "私人会所",
+      "time": "21:30",
+      "category": "其他",
+      "description": "私人宴请",
+      "privacy": "sensitive"
+    }
+  ],
+  "favorites": [
+    {
+      "location": "河坊街",
+      "reason": "杭州小吃聚集地，吃货的天堂",
+      "time": "12:00",
+      "privacy": "public"
+    },
+    {
+      "location": "南宋御街",
+      "reason": "闹中取静，适合慢慢逛",
+      "time": "14:30",
+      "privacy": "public"
+    }
+  ],
+  "handwritten": [
+    {
+      "content": "今天的主题就是吃！从早吃到晚，肚皮都圆了。最惊喜的是定胜糕，没想到这么好吃，甜而不腻，糯米特别Q弹。",
+      "time": "22:30",
+      "privacy": "public"
+    },
+    {
+      "content": "知味观的东坡肉名不虚传，入口即化，连我这种不爱吃肥肉的人都吃了两块。",
+      "time": "19:30",
+      "location": "河坊街",
+      "privacy": "public"
+    },
+    {
+      "content": "河坊街虽然商业化，但保留了很多老杭州的味道，值得一来。",
+      "time": "20:00",
+      "location": "河坊街",
+      "privacy": "public"
+    }
+  ]
+}

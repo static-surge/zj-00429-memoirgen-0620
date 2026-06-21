@@ -1,0 +1,233 @@
+{
+  "date": "2026-06-20",
+  "known_locations": [
+    {
+      "name": "断桥残雪",
+      "aliases": ["断桥", "白堤入口"],
+      "category": "景点"
+    },
+    {
+      "name": "苏堤",
+      "aliases": ["苏堤春晓"],
+      "category": "景点"
+    }
+  ],
+  "checkins": [
+    {
+      "location": "断桥",
+      "start_time": "09:00",
+      "end_time": "10:30",
+      "notes": "从断桥踏上白堤，清晨的西湖雾气还没散尽，远处的山朦朦胧胧的，像一幅水墨画。桥上人不多，拍照的好时机。",
+      "privacy": "public"
+    },
+    {
+      "location": "断桥",
+      "start_time": "10:30",
+      "end_time": "10:45",
+      "notes": "在桥边的长椅上坐了一会儿，看湖上的游船慢慢驶过。",
+      "privacy": "public"
+    },
+    {
+      "location": "苏堤春晓",
+      "start_time": "11:00",
+      "end_time": "13:00",
+      "notes": "沿着苏堤走了整整两小时，两边的柳树垂到水面，风一吹特别凉快。途中经过了好几座桥，每座都有不同的视角。",
+      "privacy": "public"
+    },
+    {
+      "location": "雷峰塔",
+      "start_time": "14:00",
+      "end_time": "15:30",
+      "notes": "登塔俯瞰整个西湖，景色太壮观了。塔里还有白娘子的传说展览，挺有意思的。",
+      "privacy": "public"
+    },
+    {
+      "location": "秘密咖啡馆",
+      "start_time": "16:00",
+      "end_time": "17:00",
+      "notes": "这是只有我知道的私人据点",
+      "privacy": "private"
+    },
+    {
+      "location": "湖滨银泰",
+      "start_time": "17:30",
+      "end_time": "19:00",
+      "privacy": "public"
+    }
+  ],
+  "photos": [
+    {
+      "photo_id": "IMG_0001",
+      "location": "断桥",
+      "time": "09:15",
+      "note": "断桥晨雾，远山如黛",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0002",
+      "location": "断桥",
+      "time": "09:20",
+      "note": "断桥晨雾，远山如黛",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0003",
+      "location": "断桥",
+      "time": "09:45",
+      "note": "白堤上的柳树倒影",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0004",
+      "location": "断桥",
+      "time": "10:10",
+      "note": "湖面上的手摇船",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0005",
+      "location": "苏堤",
+      "time": "11:30",
+      "note": "苏堤春晓碑刻",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0006",
+      "location": "苏堤",
+      "time": "12:00",
+      "note": "压堤桥望西湖",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0007",
+      "location": "苏堤",
+      "time": "12:30",
+      "note": "苏堤上的绣球花",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0008",
+      "location": "雷峰塔",
+      "time": "14:20",
+      "note": "雷峰塔外景",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0009",
+      "location": "雷峰塔",
+      "time": "14:45",
+      "note": "塔顶俯瞰西湖全景",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0010",
+      "location": "雷峰塔",
+      "time": "15:00",
+      "note": "夕阳照在塔身上",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0011",
+      "location": "秘密咖啡馆",
+      "time": "16:20",
+      "note": "私人照片，不公开",
+      "privacy": "private"
+    },
+    {
+      "photo_id": "IMG_0012",
+      "location": "湖滨银泰",
+      "time": "18:00",
+      "note": "湖滨音乐喷泉",
+      "privacy": "public"
+    },
+    {
+      "photo_id": "IMG_0013",
+      "location": "湖滨银泰",
+      "time": "18:30",
+      "note": "西湖夜景灯光",
+      "privacy": "public"
+    }
+  ],
+  "expenses": [
+    {
+      "amount": 40,
+      "location": "雷峰塔",
+      "time": "14:00",
+      "category": "门票",
+      "description": "雷峰塔景区门票",
+      "privacy": "public"
+    },
+    {
+      "amount": 58,
+      "location": "苏堤",
+      "time": "12:15",
+      "category": "餐饮",
+      "description": "楼外楼外卖：西湖醋鱼小份",
+      "privacy": "public"
+    },
+    {
+      "amount": 15,
+      "location": "苏堤",
+      "time": "12:30",
+      "category": "餐饮",
+      "description": "冰红茶两瓶",
+      "privacy": "public"
+    },
+    {
+      "amount": 288,
+      "location": "秘密咖啡馆",
+      "time": "16:30",
+      "category": "其他",
+      "description": "私人消费",
+      "privacy": "private"
+    },
+    {
+      "amount": 268,
+      "location": "湖滨银泰",
+      "time": "18:30",
+      "category": "餐饮",
+      "description": "外婆家晚餐",
+      "privacy": "public"
+    }
+  ],
+  "favorites": [
+    {
+      "location": "断桥残雪",
+      "reason": "清晨人少景美，最能感受西湖的诗意",
+      "time": "10:00",
+      "privacy": "public"
+    },
+    {
+      "location": "雷峰塔",
+      "reason": "登高望远，西湖全貌尽收眼底",
+      "time": "15:00",
+      "privacy": "public"
+    },
+    {
+      "location": "秘密咖啡馆",
+      "reason": "私人收藏",
+      "time": "16:30",
+      "privacy": "private"
+    }
+  ],
+  "handwritten": [
+    {
+      "content": "今天走了很多路，但是看到西湖的那一刻觉得都值了。江南好，风景旧曾谙。",
+      "time": "20:00",
+      "location": "酒店",
+      "privacy": "public"
+    },
+    {
+      "content": "断桥边遇到一个写生的老人，画得特别好，聊了几句他说已经画西湖三十年了。",
+      "time": "09:30",
+      "location": "断桥",
+      "privacy": "public"
+    },
+    {
+      "content": "这是我的私人日记内容，不要公开",
+      "time": "23:00",
+      "location": "酒店",
+      "privacy": "private"
+    }
+  ]
+}
