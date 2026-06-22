@@ -7,7 +7,7 @@ from collections import defaultdict
 from .models import (
     TravelDay, Checkin, PhotoNote, Expense, Favorite, HandwrittenNote,
     Location, MergedSegment, SensitiveMaterial, ProcessResult,
-    PrivacyLevel, MaterialType
+    PrivacyLevel, MaterialType, MaterialTypeStats
 )
 
 
@@ -60,13 +60,7 @@ class TravelDataProcessor:
     def process(self) -> ProcessResult:
         self._assign_material_ids()
 
-        original_counts = (
-            len(self.travel_day.checkins) +
-            len(self.travel_day.photos) +
-            len(self.travel_day.expenses) +
-            len(self.travel_day.favorites) +
-            len(self.travel_day.handwritten)
-        )
+        original_type_counts = self._count_materials_by_type()
 
         self._normalize_locations()
         self._validate_and_correct_times()
@@ -76,8 +70,9 @@ class TravelDataProcessor:
         segments = self._merge_by_timeline_and_location()
         segments = self._generate_segment_metadata(segments)
 
+        used_type_counts = self._count_used_materials_by_type(segments)
         used = self._count_used_materials(segments)
-        total = original_counts
+        total = sum(original_type_counts.values())
 
         if used > total:
             used = total
@@ -85,14 +80,49 @@ class TravelDataProcessor:
         self.warnings = list(dict.fromkeys(self.warnings))
         self.corrections = list(dict.fromkeys(self.corrections))
 
+        type_stats = {}
+        for mtype in MaterialType:
+            orig = original_type_counts.get(mtype, 0)
+            used_count = used_type_counts.get(mtype, 0)
+            sens_count = len([
+                sm for sm in self.sensitive_materials
+                if sm.material_type == mtype
+            ])
+            type_stats[mtype] = MaterialTypeStats(
+                material_type=mtype,
+                total=orig,
+                used=used_count,
+                sensitive=sens_count
+            )
+
         return ProcessResult(
             segments=segments,
             sensitive_materials=self.sensitive_materials,
             total_materials=total,
             used_materials=used,
+            type_stats=type_stats,
             warnings=self.warnings,
             corrections=self.corrections
         )
+
+    def _count_materials_by_type(self) -> Dict[MaterialType, int]:
+        return {
+            MaterialType.CHECKIN: len(self.travel_day.checkins),
+            MaterialType.PHOTO: len(self.travel_day.photos),
+            MaterialType.EXPENSE: len(self.travel_day.expenses),
+            MaterialType.FAVORITE: len(self.travel_day.favorites),
+            MaterialType.HANDWRITTEN: len(self.travel_day.handwritten),
+        }
+
+    def _count_used_materials_by_type(self, segments: List[MergedSegment]) -> Dict[MaterialType, int]:
+        counts = {mtype: 0 for mtype in MaterialType}
+        for seg in segments:
+            counts[MaterialType.CHECKIN] += len(seg.checkins)
+            counts[MaterialType.PHOTO] += len(seg.photos)
+            counts[MaterialType.EXPENSE] += len(seg.expenses)
+            counts[MaterialType.FAVORITE] += len(seg.favorites)
+            counts[MaterialType.HANDWRITTEN] += len(seg.handwritten)
+        return counts
 
     def _assign_material_ids(self):
         for i, c in enumerate(self.travel_day.checkins):

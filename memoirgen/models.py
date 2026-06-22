@@ -18,6 +18,38 @@ class MaterialType(str, Enum):
     HANDWRITTEN = "handwritten"
 
 
+class ShareStyle(str, Enum):
+    GENERAL = "general"
+    FAMILY_TOUR = "family_tour"
+    FOOD_TOUR = "food_tour"
+    CITY_WALK = "city_walk"
+
+
+@dataclass
+class CoverageItem:
+    material_type: MaterialType
+    total: int
+    used: int
+    recommended_min: int
+    sufficient: bool
+    suggestion: str = ""
+
+
+@dataclass
+class CoverageReport:
+    items: List[CoverageItem]
+    missing_categories: List[str]
+    style_specific_suggestions: List[str]
+
+
+@dataclass
+class MaterialTypeStats:
+    material_type: MaterialType
+    total: int
+    used: int
+    sensitive: int
+
+
 @dataclass
 class Location:
     name: str
@@ -176,6 +208,7 @@ class ProcessResult:
     sensitive_materials: List[SensitiveMaterial]
     total_materials: int
     used_materials: int
+    type_stats: Dict[MaterialType, MaterialTypeStats]
     warnings: List[str]
     corrections: List[str]
 
@@ -185,8 +218,10 @@ class MemoirOutput:
     title: str
     date: str
     summary: str
+    share_style: ShareStyle
     segments: List[Dict[str, Any]]
     sensitive_materials: List[Dict[str, Any]]
     coverage_rate: float
+    coverage_report: CoverageReport
     warnings: List[str]
     corrections: List[str]

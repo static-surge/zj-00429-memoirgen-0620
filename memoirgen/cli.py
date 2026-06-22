@@ -11,9 +11,24 @@ except ImportError:
 
 from .processor import TravelDataProcessor, load_travel_day_from_json, load_travel_day_from_dict
 from .generator import MemoirGenerator, format_markdown, format_json
+from .models import ShareStyle
 
 
 SAMPLES_DIR = Path(__file__).parent.parent / "samples"
+
+SAMPLE_STYLE_MAP = {
+    "city_walk": ShareStyle.CITY_WALK,
+    "food_tour": ShareStyle.FOOD_TOUR,
+    "family_tour": ShareStyle.FAMILY_TOUR,
+}
+
+STYLE_CHOICES = ["general", "family_tour", "food_tour", "city_walk"]
+STYLE_LABELS = {
+    "general": "通用分享",
+    "family_tour": "亲子游分享",
+    "food_tour": "美食探店分享",
+    "city_walk": "城市漫步分享",
+}
 
 
 @click.group()
@@ -33,7 +48,11 @@ def cli():
               help="输出文件路径，默认输出到控制台")
 @click.option("-f", "--format", "output_format", type=click.Choice(["markdown", "json", "both"]),
               default="markdown", help="输出格式（markdown/json/both），默认markdown")
-def generate(input_file, output_file, output_format):
+@click.option("-s", "--style", "share_style",
+              type=click.Choice(STYLE_CHOICES),
+              default="general",
+              help="分享风格：通用(general)/亲子游(family_tour)/美食探店(food_tour)/城市漫步(city_walk)，默认general")
+def generate(input_file, output_file, output_format, share_style):
     """从输入的JSON数据生成游记草稿
 
     INPUT_FILE: 旅游数据JSON文件路径
@@ -47,7 +66,10 @@ def generate(input_file, output_file, output_format):
     processor = TravelDataProcessor(travel_day)
     result = processor.process()
 
-    generator = MemoirGenerator(result, travel_day.date)
+    style = ShareStyle(share_style)
+    click.echo(f"🎨 使用分享风格: {STYLE_LABELS[share_style]}")
+
+    generator = MemoirGenerator(result, travel_day.date, share_style=style)
     output = generator.generate()
 
     _write_output(output, output_file, output_format)
@@ -61,7 +83,11 @@ def generate(input_file, output_file, output_format):
               help="输出目录，默认为当前目录下的 output/")
 @click.option("-f", "--format", "output_format", type=click.Choice(["markdown", "json", "both"]),
               default="markdown", help="输出格式，默认markdown")
-def sample(sample_type, output_dir, output_format):
+@click.option("-s", "--style", "share_style",
+              type=click.Choice(STYLE_CHOICES + ["auto"]),
+              default="auto",
+              help="分享风格，默认auto（根据样例类型自动匹配）")
+def sample(sample_type, output_dir, output_format, share_style):
     """使用内置样例数据生成游记草稿
 
     包含三种样例：城市漫步(city_walk)、美食探店(food_tour)、亲子游(family_tour)
@@ -97,7 +123,13 @@ def sample(sample_type, output_dir, output_format):
         processor = TravelDataProcessor(travel_day)
         result = processor.process()
 
-        generator = MemoirGenerator(result, travel_day.date)
+        if share_style == "auto":
+            style = SAMPLE_STYLE_MAP.get(name, ShareStyle.GENERAL)
+        else:
+            style = ShareStyle(share_style)
+        click.echo(f"   🎨 分享风格: {STYLE_LABELS[style.value]}")
+
+        generator = MemoirGenerator(result, travel_day.date, share_style=style)
         output = generator.generate()
 
         output_file = str(out_dir / f"{name}_memoir")
@@ -109,13 +141,18 @@ def sample(sample_type, output_dir, output_format):
 def list_samples():
     """列出所有可用的样例类型"""
     samples = [
-        ("city_walk", "城市漫步", "西湖沿线经典路线，包含断桥、苏堤、雷峰塔等"),
-        ("food_tour", "美食探店", "河坊街、南宋御街美食之旅"),
-        ("family_tour", "亲子游", "宋城、龙井村亲子一日游"),
+        ("city_walk", "城市漫步", "西湖沿线经典路线，包含断桥、苏堤、雷峰塔等", "city_walk"),
+        ("food_tour", "美食探店", "河坊街、南宋御街美食之旅", "food_tour"),
+        ("family_tour", "亲子游", "宋城、龙井村亲子一日游", "family_tour"),
     ]
     click.echo("可用样例类型:\n")
-    for key, name, desc in samples:
+    for key, name, desc, style_key in samples:
         click.echo(f"  {key:<15} {name:<8} {desc}")
+        click.echo(f"                  → 默认风格: {STYLE_LABELS.get(style_key, '通用')}")
+    click.echo("")
+    click.echo("可用分享风格:")
+    for key, label in STYLE_LABELS.items():
+        click.echo(f"  {key:<15} {label}")
 
 
 @cli.command()
@@ -143,6 +180,18 @@ def export_sample(sample_type, output_file):
         click.echo(f"✅ 样例数据已导出到: {output_file}")
     else:
         click.echo(content)
+
+
+@cli.command()
+def list_styles():
+    """列出所有可用的分享风格"""
+    click.echo("可用分享风格:\n")
+    for key, label in STYLE_LABELS.items():
+        click.echo(f"  {key:<15} {label}")
+    click.echo("")
+    click.echo("使用方式:")
+    click.echo("  memoirgen generate input.json -s family_tour")
+    click.echo("  memoirgen sample --type food_tour -s food_tour")
 
 
 def _write_output(output, output_file, output_format):
