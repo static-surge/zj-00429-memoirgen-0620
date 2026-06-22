@@ -687,6 +687,82 @@ class TravelDataProcessor:
                     checkins=[c]
                 ))
 
+        untimed_photos = [p for p in self.travel_day.photos if not p.get_time_dt(ref_date)]
+        for p in untimed_photos:
+            matched = False
+            for seg in segments:
+                if p.location and seg.location == p.location:
+                    seg.photos.append(p)
+                    matched = True
+                    break
+            if not matched and p.location:
+                segment_counter += 1
+                segments.append(MergedSegment(
+                    segment_id=f"seg_{segment_counter:03d}",
+                    location=p.location,
+                    start_time=None,
+                    end_time=None,
+                    duration_minutes=0,
+                    photos=[p]
+                ))
+
+        untimed_expenses = [e for e in self.travel_day.expenses if not e.get_time_dt(ref_date)]
+        for e in untimed_expenses:
+            matched = False
+            for seg in segments:
+                if e.location and seg.location == e.location:
+                    seg.expenses.append(e)
+                    matched = True
+                    break
+            if not matched and e.location:
+                segment_counter += 1
+                segments.append(MergedSegment(
+                    segment_id=f"seg_{segment_counter:03d}",
+                    location=e.location,
+                    start_time=None,
+                    end_time=None,
+                    duration_minutes=0,
+                    expenses=[e]
+                ))
+
+        untimed_favorites = [f for f in self.travel_day.favorites if not f.get_time_dt(ref_date)]
+        for f in untimed_favorites:
+            matched = False
+            for seg in segments:
+                if f.location and seg.location == f.location:
+                    seg.favorites.append(f)
+                    matched = True
+                    break
+            if not matched and f.location:
+                segment_counter += 1
+                segments.append(MergedSegment(
+                    segment_id=f"seg_{segment_counter:03d}",
+                    location=f.location,
+                    start_time=None,
+                    end_time=None,
+                    duration_minutes=0,
+                    favorites=[f]
+                ))
+
+        untimed_handwritten = [h for h in self.travel_day.handwritten if not h.get_time_dt(ref_date)]
+        for h in untimed_handwritten:
+            matched = False
+            for seg in segments:
+                if h.location and seg.location == h.location:
+                    seg.handwritten.append(h)
+                    matched = True
+                    break
+            if not matched and h.location:
+                segment_counter += 1
+                segments.append(MergedSegment(
+                    segment_id=f"seg_{segment_counter:03d}",
+                    location=h.location,
+                    start_time=None,
+                    end_time=None,
+                    duration_minutes=0,
+                    handwritten=[h]
+                ))
+
         for idx, (dt, typ, item) in enumerate(timed_items):
             if idx in matched_item_ids:
                 continue
