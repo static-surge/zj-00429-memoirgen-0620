@@ -7,7 +7,9 @@ from collections import defaultdict
 from .models import (
     TravelDay, Checkin, PhotoNote, Expense, Favorite, HandwrittenNote,
     Location, MergedSegment, SensitiveMaterial, ProcessResult,
-    PrivacyLevel, MaterialType, MaterialTypeStats
+    PrivacyLevel, MaterialType, MaterialTypeStats,
+    MemoryItem, PublicShareSuggestion, ConfirmationItem, ReshootSuggestion,
+    UnusedPhoto, RecallPackage
 )
 
 
@@ -874,3 +876,298 @@ def load_travel_day_from_json(filepath: str) -> TravelDay:
     with open(filepath, "r", encoding="utf-8") as f:
         data = json.load(f)
     return load_travel_day_from_dict(data)
+
+
+class RecallPackageGenerator:
+    def __init__(self, travel_day: TravelDay, process_result: ProcessResult):
+        self.travel_day = travel_day
+        self.result = process_result
+        self.segments = process_result.segments
+        self.used_material_ids = self._collect_used_material_ids()
+
+    def _collect_used_material_ids(self) -> set:
+        used = set()
+        for seg in self.segments:
+            for c in seg.checkins:
+                used.add(c.material_id)
+            for p in seg.photos:
+                used.add(p.material_id)
+            for e in seg.expenses:
+                used.add(e.material_id)
+            for f in seg.favorites:
+                used.add(f.material_id)
+            for h in seg.handwritten:
+                used.add(h.material_id)
+        return used
+
+    def _format_time_range(self, seg: MergedSegment) -> str:
+        if seg.start_time and seg.end_time:
+            return f"{seg.start_time.strftime('%H:%M')} - {seg.end_time.strftime('%H:%M')}"
+        elif seg.start_time:
+            return seg.start_time.strftime('%H:%M')
+        return "时间未记录"
+
+    def generate(self) -> RecallPackage:
+        memory_items = self._extract_memory_items()
+        unused_photos = self._identify_unused_photos()
+        favorite_locations = self._collect_favorite_locations()
+        public_suggestions = self._generate_public_suggestions(memory_items, favorite_locations)
+        confirmation_items = self._identify_confirmation_items()
+        reshoot_suggestions = self._generate_reshoot_suggestions()
+
+        return RecallPackage(
+            date=self.travel_day.date,
+            memory_items=memory_items,
+            public_suggestions=public_suggestions,
+            confirmation_items=confirmation_items,
+            reshoot_suggestions=reshoot_suggestions,
+            unused_photos=unused_photos,
+            favorite_locations=favorite_locations,
+            hidden_material_count=len(self.result.sensitive_materials),
+            total_materials=self.result.total_materials
+        )
+
+    def _extract_memory_items(self) -> List[MemoryItem]:
+        items: List[MemoryItem] = []
+
+        for seg in self.segments:
+            time_range = self._format_time_range(seg)
+
+            for c in seg.checkins:
+                if c.notes:
+                    emotion = self._detect_emotion(c.notes)
+                    items.append(MemoryItem(
+                        location=seg.location,
+                        time_range=time_range,
+                        memory_type="打卡记录",
+                        content=c.notes,
+                        source_segment_id=seg.segment_id,
+                        source_material_id=c.material_id,
+                        emotion_hint=emotion,
+                        re_shareable=True
+                    ))
+
+            for p in seg.photos:
+                if p.note:
+                    items.append(MemoryItem(
+                        location=seg.location,
+                        time_range=time_range,
+                        memory_type="照片回忆",
+                        content=f"📷 {p.note}",
+                        source_segment_id=seg.segment_id,
+                        source_material_id=p.material_id,
+                        emotion_hint=self._detect_emotion(p.note),
+                        re_shareable=True
+                    ))
+
+            for f in seg.favorites:
+                content = f.reason or f"标记为收藏：{f.location}"
+                items.append(MemoryItem(
+                    location=seg.location,
+                    time_range=time_range,
+                    memory_type="收藏景点",
+                    content=f"⭐ {content}",
+                    source_segment_id=seg.segment_id,
+                    source_material_id=f.material_id,
+                    emotion_hint="推荐",
+                    re_shareable=True
+                ))
+
+            for h in seg.handwritten:
+                emotion = self._detect_emotion(h.content)
+                items.append(MemoryItem(
+                    location=seg.location,
+                    time_range=time_range,
+                    memory_type="手写手记",
+                    content=f"✍️ {h.content}",
+                    source_segment_id=seg.segment_id,
+                    source_material_id=h.material_id,
+                    emotion_hint=emotion,
+                    re_shareable=True
+                ))
+
+        return items
+
+    def _detect_emotion(self, text: str) -> str:
+        positive_words = ["美", "好", "喜欢", "开心", "赞", "绝", "爽", "棒", "值", "推荐", "诗意", "壮观", "有意思", "嗨"]
+        negative_words = ["累", "遗憾", "可惜", "人多", "挤"]
+        text_lower = text.lower()
+        for w in positive_words:
+            if w in text_lower:
+                return "美好/推荐"
+        for w in negative_words:
+            if w in text_lower:
+                return "感慨"
+        return "日常记录"
+
+    def _identify_unused_photos(self) -> List[UnusedPhoto]:
+        unused: List[UnusedPhoto] = []
+        for p in self.travel_day.photos:
+            if p.material_id not in self.used_material_ids:
+                reason = "时间线未匹配到对应行程段"
+                score = 3
+                if p.note:
+                    score += 2
+                    reason = "有文字备注但未编入行程"
+                if p.location and p.location != "未分类":
+                    score += 1
+                if p.time:
+                    score += 1
+                unused.append(UnusedPhoto(
+                    photo_id=p.photo_id,
+                    location=p.location or "未知地点",
+                    time=p.time or "时间未记录",
+                    note=p.note or "无备注",
+                    reason_unused=reason,
+                    reusability_score=min(score, 10)
+                ))
+        return sorted(unused, key=lambda x: -x.reusability_score)
+
+    def _collect_favorite_locations(self) -> List[str]:
+        favs = []
+        for f in self.travel_day.favorites:
+            if f.location and f.location not in favs:
+                favs.append(f.location)
+        for seg in self.segments:
+            if seg.favorites:
+                for f in seg.favorites:
+                    if f.location and f.location not in favs:
+                        favs.append(f.location)
+        return favs
+
+    def _generate_public_suggestions(
+        self, memory_items: List[MemoryItem], favorite_locations: List[str]
+    ) -> List[PublicShareSuggestion]:
+        suggestions: List[PublicShareSuggestion] = []
+
+        if favorite_locations:
+            suggestions.append(PublicShareSuggestion(
+                title=f"{self.travel_day.date} 杭州收藏景点推荐",
+                reason="收藏景点通常体验较好，适合做攻略分享",
+                recommended_platforms=["小红书", "大众点评", "朋友圈"],
+                related_locations=favorite_locations,
+                privacy_risk="low",
+                action_suggestion=f"整理 {len(favorite_locations)} 个收藏地点，配上理由和照片做成攻略帖"
+            ))
+
+        photo_memories = [m for m in memory_items if m.memory_type == "照片回忆"]
+        if len(photo_memories) >= 3:
+            photo_locs = list(dict.fromkeys([m.location for m in photo_memories if m.location]))
+            suggestions.append(PublicShareSuggestion(
+                title=f"{self.travel_day.date} 杭州随拍集锦",
+                reason=f"有 {len(photo_memories)} 条带备注的照片回忆，视觉冲击力强",
+                recommended_platforms=["朋友圈", "Instagram", "微博"],
+                related_locations=photo_locs[:5],
+                privacy_risk="low",
+                action_suggestion="挑选 6-9 张照片，按时间线拼接成九宫格"
+            ))
+
+        handwritten_memories = [m for m in memory_items if m.memory_type == "手写手记"]
+        if handwritten_memories:
+            hw_locs = list(dict.fromkeys([m.location for m in handwritten_memories if m.location]))
+            suggestions.append(PublicShareSuggestion(
+                title="杭州漫游随笔",
+                reason="手写手记带有个人情感温度，适合走心分享",
+                recommended_platforms=["小红书", "豆瓣日记", "个人公众号"],
+                related_locations=hw_locs,
+                privacy_risk="medium",
+                action_suggestion="把手记内容润色成散文，配上氛围感照片"
+            ))
+
+        return suggestions
+
+    def _identify_confirmation_items(self) -> List[ConfirmationItem]:
+        items: List[ConfirmationItem] = []
+
+        for sm in self.result.sensitive_materials:
+            if sm.reason.startswith("隐私级别"):
+                items.append(ConfirmationItem(
+                    content_summary=sm.description,
+                    material_type=sm.material_type,
+                    material_id=sm.material_id,
+                    location=self._extract_location_from_description(sm.description),
+                    confirmation_type="privacy",
+                    reason=f"该素材原标记为{sm.reason.split(': ')[-1]}，请确认是否可用于二次分享"
+                ))
+            elif sm.reason.startswith("重复照片"):
+                items.append(ConfirmationItem(
+                    content_summary=sm.description,
+                    material_type=sm.material_type,
+                    material_id=sm.material_id,
+                    confirmation_type="duplicate",
+                    reason="该照片与其他照片重复，请确认是否单独使用"
+                ))
+
+        ambiguous_memories = []
+        for seg in self.segments:
+            for c in seg.checkins:
+                if c.notes and self._has_private_indicators(c.notes):
+                    ambiguous_memories.append((c.material_id, c.location, c.notes, MaterialType.CHECKIN))
+            for h in seg.handwritten:
+                if self._has_private_indicators(h.content):
+                    ambiguous_memories.append((h.material_id, h.location or "", h.content, MaterialType.HANDWRITTEN))
+
+        for mid, loc, content, mtype in ambiguous_memories:
+            summary = content[:30] + "..." if len(content) > 30 else content
+            items.append(ConfirmationItem(
+                content_summary=summary,
+                material_type=mtype,
+                material_id=mid,
+                location=loc,
+                confirmation_type="ambiguous_content",
+                reason="内容中可能含有个人隐私信息，请确认是否可公开"
+            ))
+
+        return items
+
+    def _has_private_indicators(self, text: str) -> bool:
+        indicators = ["私人", "秘密", "不要", "别告诉", "个人日记", "内部", "家人", "宝贝", "小朋友的名字"]
+        text_lower = text.lower()
+        return any(ind in text_lower for ind in indicators)
+
+    def _extract_location_from_description(self, desc: str) -> str:
+        for loc in self.travel_day.checkins + self.travel_day.favorites:
+            if hasattr(loc, 'location') and loc.location and loc.location in desc:
+                return loc.location
+        for p in self.travel_day.photos:
+            if p.location and p.location in desc:
+                return p.location
+        return ""
+
+    def _generate_reshoot_suggestions(self) -> List[ReshootSuggestion]:
+        suggestions: List[ReshootSuggestion] = []
+        seg_locations = [s.location for s in self.segments if s.location and s.location != "未分类"]
+        unique_locs = list(dict.fromkeys(seg_locations))
+
+        for loc in unique_locs:
+            seg = next((s for s in self.segments if s.location == loc), None)
+            if not seg:
+                continue
+
+            if len(seg.photos) == 0:
+                suggestions.append(ReshootSuggestion(
+                    location=loc,
+                    missing_aspect="缺少现场照片",
+                    reason=f"{loc}行程段没有匹配到任何照片记录",
+                    priority="high",
+                    example_scene=f"下次到访 {loc} 时，拍 2-3 张标志性风景照"
+                ))
+            elif len(seg.photos) < 2:
+                suggestions.append(ReshootSuggestion(
+                    location=loc,
+                    missing_aspect="照片数量偏少",
+                    reason=f"{loc}仅 {len(seg.photos)} 张照片，缺乏多角度记录",
+                    priority="medium",
+                    example_scene="可以补充远景、近景、细节特写各一张"
+                ))
+
+            if not seg.favorites and not any(c.notes for c in seg.checkins):
+                suggestions.append(ReshootSuggestion(
+                    location=loc,
+                    missing_aspect="缺少个人感受记录",
+                    reason=f"{loc}没有打卡备注或收藏标记，回忆点不够鲜明",
+                    priority="medium",
+                    example_scene="下次去可以简单写一两句当时的心情或感受"
+                ))
+
+        return suggestions

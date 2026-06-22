@@ -221,6 +221,70 @@ class ProcessResult:
 
 
 @dataclass
+class MemoryItem:
+    location: str
+    time_range: str
+    memory_type: str
+    content: str
+    source_segment_id: str = ""
+    source_material_id: str = ""
+    emotion_hint: str = ""
+    re_shareable: bool = True
+
+
+@dataclass
+class PublicShareSuggestion:
+    title: str
+    reason: str
+    recommended_platforms: List[str]
+    related_locations: List[str]
+    privacy_risk: str = "low"
+    action_suggestion: str = ""
+
+
+@dataclass
+class ConfirmationItem:
+    content_summary: str
+    material_type: MaterialType
+    material_id: str
+    location: str = ""
+    confirmation_type: str = "privacy"
+    reason: str = ""
+
+
+@dataclass
+class ReshootSuggestion:
+    location: str
+    missing_aspect: str
+    reason: str
+    priority: str = "medium"
+    example_scene: str = ""
+
+
+@dataclass
+class UnusedPhoto:
+    photo_id: str
+    location: str
+    time: str
+    note: str
+    reason_unused: str
+    reusability_score: int = 0
+
+
+@dataclass
+class RecallPackage:
+    date: str
+    memory_items: List[MemoryItem]
+    public_suggestions: List[PublicShareSuggestion]
+    confirmation_items: List[ConfirmationItem]
+    reshoot_suggestions: List[ReshootSuggestion]
+    unused_photos: List[UnusedPhoto]
+    favorite_locations: List[str]
+    hidden_material_count: int
+    total_materials: int
+
+
+@dataclass
 class MemoirOutput:
     title: str
     date: str

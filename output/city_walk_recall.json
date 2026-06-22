@@ -1,0 +1,347 @@
+{
+  "date": "2026-06-20",
+  "summary": {
+    "total_materials": 30,
+    "hidden_material_count": 6,
+    "memory_item_count": 19,
+    "unused_photo_count": 0,
+    "favorite_location_count": 2,
+    "public_suggestion_count": 3,
+    "confirmation_item_count": 6,
+    "reshoot_suggestion_count": 3
+  },
+  "favorite_locations": [
+    "断桥残雪",
+    "雷峰塔"
+  ],
+  "memory_items": [
+    {
+      "location": "断桥残雪",
+      "time_range": "09:00 - 10:45",
+      "memory_type": "打卡记录",
+      "content": "从断桥踏上白堤，清晨的西湖雾气还没散尽，远处的山朦朦胧胧的，像一幅水墨画。桥上人不多，拍照的好时机。",
+      "source_segment_id": "seg_001",
+      "source_material_id": "checkin_1",
+      "emotion_hint": "美好/推荐",
+      "re_shareable": true
+    },
+    {
+      "location": "断桥残雪",
+      "time_range": "09:00 - 10:45",
+      "memory_type": "打卡记录",
+      "content": "在桥边的长椅上坐了一会儿，看湖上的游船慢慢驶过。",
+      "source_segment_id": "seg_001",
+      "source_material_id": "checkin_2",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "断桥残雪",
+      "time_range": "09:00 - 10:45",
+      "memory_type": "照片回忆",
+      "content": "📷 断桥晨雾，远山如黛",
+      "source_segment_id": "seg_001",
+      "source_material_id": "photo_1",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "断桥残雪",
+      "time_range": "09:00 - 10:45",
+      "memory_type": "照片回忆",
+      "content": "📷 白堤上的柳树倒影",
+      "source_segment_id": "seg_001",
+      "source_material_id": "photo_3",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "断桥残雪",
+      "time_range": "09:00 - 10:45",
+      "memory_type": "照片回忆",
+      "content": "📷 湖面上的手摇船",
+      "source_segment_id": "seg_001",
+      "source_material_id": "photo_4",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "断桥残雪",
+      "time_range": "09:00 - 10:45",
+      "memory_type": "收藏景点",
+      "content": "⭐ 清晨人少景美，最能感受西湖的诗意",
+      "source_segment_id": "seg_001",
+      "source_material_id": "favorite_1",
+      "emotion_hint": "推荐",
+      "re_shareable": true
+    },
+    {
+      "location": "断桥残雪",
+      "time_range": "09:00 - 10:45",
+      "memory_type": "手写手记",
+      "content": "✍️ 断桥边遇到一个写生的老人，画得特别好，聊了几句他说已经画西湖三十年了。",
+      "source_segment_id": "seg_001",
+      "source_material_id": "handwritten_2",
+      "emotion_hint": "美好/推荐",
+      "re_shareable": true
+    },
+    {
+      "location": "苏堤",
+      "time_range": "11:00 - 13:00",
+      "memory_type": "打卡记录",
+      "content": "沿着苏堤走了整整两小时，两边的柳树垂到水面，风一吹特别凉快。途中经过了好几座桥，每座都有不同的视角。",
+      "source_segment_id": "seg_002",
+      "source_material_id": "checkin_3",
+      "emotion_hint": "美好/推荐",
+      "re_shareable": true
+    },
+    {
+      "location": "苏堤",
+      "time_range": "11:00 - 13:00",
+      "memory_type": "照片回忆",
+      "content": "📷 苏堤春晓碑刻",
+      "source_segment_id": "seg_002",
+      "source_material_id": "photo_5",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "苏堤",
+      "time_range": "11:00 - 13:00",
+      "memory_type": "照片回忆",
+      "content": "📷 压堤桥望西湖",
+      "source_segment_id": "seg_002",
+      "source_material_id": "photo_6",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "苏堤",
+      "time_range": "11:00 - 13:00",
+      "memory_type": "照片回忆",
+      "content": "📷 苏堤上的绣球花",
+      "source_segment_id": "seg_002",
+      "source_material_id": "photo_7",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "雷峰塔",
+      "time_range": "14:00 - 15:30",
+      "memory_type": "打卡记录",
+      "content": "登塔俯瞰整个西湖，景色太壮观了。塔里还有白娘子的传说展览，挺有意思的。",
+      "source_segment_id": "seg_003",
+      "source_material_id": "checkin_4",
+      "emotion_hint": "美好/推荐",
+      "re_shareable": true
+    },
+    {
+      "location": "雷峰塔",
+      "time_range": "14:00 - 15:30",
+      "memory_type": "照片回忆",
+      "content": "📷 雷峰塔外景",
+      "source_segment_id": "seg_003",
+      "source_material_id": "photo_8",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "雷峰塔",
+      "time_range": "14:00 - 15:30",
+      "memory_type": "照片回忆",
+      "content": "📷 塔顶俯瞰西湖全景",
+      "source_segment_id": "seg_003",
+      "source_material_id": "photo_9",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "雷峰塔",
+      "time_range": "14:00 - 15:30",
+      "memory_type": "照片回忆",
+      "content": "📷 夕阳照在塔身上",
+      "source_segment_id": "seg_003",
+      "source_material_id": "photo_10",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "雷峰塔",
+      "time_range": "14:00 - 15:30",
+      "memory_type": "收藏景点",
+      "content": "⭐ 登高望远，西湖全貌尽收眼底",
+      "source_segment_id": "seg_003",
+      "source_material_id": "favorite_2",
+      "emotion_hint": "推荐",
+      "re_shareable": true
+    },
+    {
+      "location": "湖滨银泰",
+      "time_range": "17:30 - 19:00",
+      "memory_type": "照片回忆",
+      "content": "📷 湖滨音乐喷泉",
+      "source_segment_id": "seg_004",
+      "source_material_id": "photo_12",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "湖滨银泰",
+      "time_range": "17:30 - 19:00",
+      "memory_type": "照片回忆",
+      "content": "📷 西湖夜景灯光",
+      "source_segment_id": "seg_004",
+      "source_material_id": "photo_13",
+      "emotion_hint": "日常记录",
+      "re_shareable": true
+    },
+    {
+      "location": "酒店",
+      "time_range": "20:00 - 20:00",
+      "memory_type": "手写手记",
+      "content": "✍️ 今天走了很多路，但是看到西湖的那一刻觉得都值了。江南好，风景旧曾谙。",
+      "source_segment_id": "seg_005",
+      "source_material_id": "handwritten_1",
+      "emotion_hint": "美好/推荐",
+      "re_shareable": true
+    }
+  ],
+  "unused_photos": [],
+  "public_suggestions": [
+    {
+      "title": "2026-06-20 杭州收藏景点推荐",
+      "reason": "收藏景点通常体验较好，适合做攻略分享",
+      "recommended_platforms": [
+        "小红书",
+        "大众点评",
+        "朋友圈"
+      ],
+      "related_locations": [
+        "断桥残雪",
+        "雷峰塔"
+      ],
+      "privacy_risk": "low",
+      "action_suggestion": "整理 2 个收藏地点，配上理由和照片做成攻略帖"
+    },
+    {
+      "title": "2026-06-20 杭州随拍集锦",
+      "reason": "有 11 条带备注的照片回忆，视觉冲击力强",
+      "recommended_platforms": [
+        "朋友圈",
+        "Instagram",
+        "微博"
+      ],
+      "related_locations": [
+        "断桥残雪",
+        "苏堤",
+        "雷峰塔",
+        "湖滨银泰"
+      ],
+      "privacy_risk": "low",
+      "action_suggestion": "挑选 6-9 张照片，按时间线拼接成九宫格"
+    },
+    {
+      "title": "杭州漫游随笔",
+      "reason": "手写手记带有个人情感温度，适合走心分享",
+      "recommended_platforms": [
+        "小红书",
+        "豆瓣日记",
+        "个人公众号"
+      ],
+      "related_locations": [
+        "断桥残雪",
+        "酒店"
+      ],
+      "privacy_risk": "medium",
+      "action_suggestion": "把手记内容润色成散文，配上氛围感照片"
+    }
+  ],
+  "confirmation_items": [
+    {
+      "content_summary": "私密打卡点: 秘密咖啡馆",
+      "material_type": "checkin",
+      "material_type_label": "打卡点",
+      "material_id": "checkin_5",
+      "location": "",
+      "confirmation_type": "privacy",
+      "confirmation_type_label": "隐私确认",
+      "reason": "该素材原标记为private，请确认是否可用于二次分享"
+    },
+    {
+      "content_summary": "私密照片: 私人照片，不公开",
+      "material_type": "photo",
+      "material_type_label": "照片",
+      "material_id": "photo_11",
+      "location": "",
+      "confirmation_type": "privacy",
+      "confirmation_type_label": "隐私确认",
+      "reason": "该素材原标记为private，请确认是否可用于二次分享"
+    },
+    {
+      "content_summary": "私密消费: ¥288.0 (其他)",
+      "material_type": "expense",
+      "material_type_label": "消费记录",
+      "material_id": "expense_4",
+      "location": "",
+      "confirmation_type": "privacy",
+      "confirmation_type_label": "隐私确认",
+      "reason": "该素材原标记为private，请确认是否可用于二次分享"
+    },
+    {
+      "content_summary": "私密收藏: 秘密咖啡馆",
+      "material_type": "favorite",
+      "material_type_label": "收藏",
+      "material_id": "favorite_3",
+      "location": "",
+      "confirmation_type": "privacy",
+      "confirmation_type_label": "隐私确认",
+      "reason": "该素材原标记为private，请确认是否可用于二次分享"
+    },
+    {
+      "content_summary": "私密手记片段: 这是我的私人日记内容，不要公开...",
+      "material_type": "handwritten",
+      "material_type_label": "手写手记",
+      "material_id": "handwritten_3",
+      "location": "",
+      "confirmation_type": "privacy",
+      "confirmation_type_label": "隐私确认",
+      "reason": "该素材原标记为private，请确认是否可用于二次分享"
+    },
+    {
+      "content_summary": "重复照片已合并至: photo_1 - 断桥晨雾，远山如黛",
+      "material_type": "photo",
+      "material_type_label": "照片",
+      "material_id": "photo_2",
+      "location": "",
+      "confirmation_type": "duplicate",
+      "confirmation_type_label": "重复素材确认",
+      "reason": "该照片与其他照片重复，请确认是否单独使用"
+    }
+  ],
+  "reshoot_suggestions": [
+    {
+      "location": "湖滨银泰",
+      "missing_aspect": "缺少个人感受记录",
+      "reason": "湖滨银泰没有打卡备注或收藏标记，回忆点不够鲜明",
+      "priority": "medium",
+      "priority_label": "🟡 中",
+      "example_scene": "下次去可以简单写一两句当时的心情或感受"
+    },
+    {
+      "location": "酒店",
+      "missing_aspect": "缺少现场照片",
+      "reason": "酒店行程段没有匹配到任何照片记录",
+      "priority": "high",
+      "priority_label": "🔴 高",
+      "example_scene": "下次到访 酒店 时，拍 2-3 张标志性风景照"
+    },
+    {
+      "location": "酒店",
+      "missing_aspect": "缺少个人感受记录",
+      "reason": "酒店没有打卡备注或收藏标记，回忆点不够鲜明",
+      "priority": "medium",
+      "priority_label": "🟡 中",
+      "example_scene": "下次去可以简单写一两句当时的心情或感受"
+    }
+  ]
+}

@@ -4,7 +4,9 @@ from datetime import datetime
 
 from .models import (
     ProcessResult, MergedSegment, MemoirOutput, SensitiveMaterial,
-    MaterialType, ShareStyle, CoverageReport, CoverageItem
+    MaterialType, ShareStyle, CoverageReport, CoverageItem,
+    RecallPackage, MemoryItem, PublicShareSuggestion, ConfirmationItem,
+    ReshootSuggestion, UnusedPhoto
 )
 
 
@@ -522,6 +524,216 @@ def format_json(output: MemoirOutput, pretty: bool = True) -> str:
             "missing_categories": output.coverage_report.missing_categories,
             "style_specific_suggestions": output.coverage_report.style_specific_suggestions,
         }
+    }
+    if pretty:
+        return json.dumps(data, ensure_ascii=False, indent=2)
+    return json.dumps(data, ensure_ascii=False)
+
+
+CONFIRMATION_TYPE_LABELS: Dict[str, str] = {
+    "privacy": "隐私确认",
+    "duplicate": "重复素材确认",
+    "ambiguous_content": "内容敏感性确认",
+}
+
+PRIORITY_LABELS: Dict[str, str] = {
+    "high": "🔴 高",
+    "medium": "🟡 中",
+    "low": "🟢 低",
+}
+
+
+def format_recall_markdown(pkg: RecallPackage) -> str:
+    lines: List[str] = []
+
+    lines.append(f"# 📦 杭州游记回访素材包 · {pkg.date}")
+    lines.append("")
+    lines.append("> 本素材包从已生成游记、收藏景点、未使用照片和隐去素材中整理")
+    lines.append("> 可作为下一次旅行回顾、二次分享和素材补拍的参考依据")
+    lines.append("")
+    lines.append(f"**素材总览**: 共 {pkg.total_materials} 条素材，其中隐去 {pkg.hidden_material_count} 条")
+    lines.append("")
+
+    lines.append("## 📝 回忆清单")
+    lines.append("")
+    if pkg.memory_items:
+        lines.append("| 地点 | 时间 | 类型 | 情绪 | 回忆内容 | 可二次分享 |")
+        lines.append("|---|---|---|---|---|---|")
+        for m in pkg.memory_items:
+            shareable = "✅" if m.re_shareable else "⚠️"
+            content = m.content.replace("|", "\\|")
+            if len(content) > 60:
+                content = content[:60] + "..."
+            lines.append(
+                f"| {m.location} | {m.time_range} | {m.memory_type} | {m.emotion_hint} | {content} | {shareable} |"
+            )
+    else:
+        lines.append("暂无可提取的回忆片段。")
+    lines.append("")
+
+    lines.append("## ⭐ 收藏景点回顾")
+    lines.append("")
+    if pkg.favorite_locations:
+        lines.append("以下景点被标记为收藏，适合做二次攻略分享：")
+        lines.append("")
+        for i, loc in enumerate(pkg.favorite_locations, 1):
+            lines.append(f"{i}. **{loc}**")
+    else:
+        lines.append("本次旅行没有标记收藏景点。")
+    lines.append("")
+
+    lines.append("## 📸 未使用照片清单")
+    lines.append("")
+    if pkg.unused_photos:
+        lines.append(f"共发现 {len(pkg.unused_photos)} 张未编入游记的照片，按可复用价值排序：")
+        lines.append("")
+        lines.append("| 照片ID | 地点 | 时间 | 备注 | 未使用原因 | 复用价值 |")
+        lines.append("|---|---|---|---|---|---|")
+        for p in pkg.unused_photos:
+            score_bar = "⭐" * p.reusability_score
+            note = p.note.replace("|", "\\|")
+            if len(note) > 40:
+                note = note[:40] + "..."
+            lines.append(
+                f"| {p.photo_id} | {p.location} | {p.time} | {note} | {p.reason_unused} | {score_bar} ({p.reusability_score}/10) |"
+            )
+    else:
+        lines.append("所有照片都已编入游记，暂无可复用的未使用照片。")
+    lines.append("")
+
+    lines.append("## 📢 可公开分享建议")
+    lines.append("")
+    if pkg.public_suggestions:
+        for i, s in enumerate(pkg.public_suggestions, 1):
+            risk_label = "低" if s.privacy_risk == "low" else ("中" if s.privacy_risk == "medium" else "高")
+            lines.append(f"### {i}. {s.title}")
+            lines.append("")
+            lines.append(f"- **推荐理由**: {s.reason}")
+            lines.append(f"- **适合平台**: {', '.join(s.recommended_platforms)}")
+            lines.append(f"- **涉及地点**: {', '.join(s.related_locations)}")
+            lines.append(f"- **隐私风险**: {risk_label}")
+            lines.append(f"- **行动建议**: {s.action_suggestion}")
+            lines.append("")
+    else:
+        lines.append("暂无可推荐的公开分享方案。")
+    lines.append("")
+
+    lines.append("## ✅ 需要游客确认的内容")
+    lines.append("")
+    if pkg.confirmation_items:
+        lines.append("以下素材涉及隐私或内容敏感性，二次分享前请确认：")
+        lines.append("")
+        lines.append("| 类型 | 素材ID | 地点 | 内容摘要 | 确认原因 |")
+        lines.append("|---|---|---|---|---|")
+        for c in pkg.confirmation_items:
+            type_label = CONFIRMATION_TYPE_LABELS.get(c.confirmation_type, c.confirmation_type)
+            content = c.content_summary.replace("|", "\\|")
+            if len(content) > 50:
+                content = content[:50] + "..."
+            mat_label = MATERIAL_TYPE_LABELS.get(c.material_type, c.material_type.value)
+            lines.append(
+                f"| {type_label}（{mat_label}） | {c.material_id} | {c.location or '-'} | {content} | {c.reason} |"
+            )
+    else:
+        lines.append("所有素材均适合二次分享，无需额外确认。")
+    lines.append("")
+
+    lines.append("## 📷 素材补拍建议")
+    lines.append("")
+    if pkg.reshoot_suggestions:
+        lines.append("以下地点记录有所缺失，建议下次补拍：")
+        lines.append("")
+        for i, r in enumerate(pkg.reshoot_suggestions, 1):
+            priority = PRIORITY_LABELS.get(r.priority, r.priority)
+            lines.append(f"### {i}. {r.location} — {r.missing_aspect} {priority}")
+            lines.append("")
+            lines.append(f"- **现状**: {r.reason}")
+            lines.append(f"- **补拍建议**: {r.example_scene}")
+            lines.append("")
+    else:
+        lines.append("素材覆盖完整，暂无补拍建议。")
+    lines.append("")
+
+    lines.append("---")
+    lines.append("")
+    lines.append(f"*由 MemoirGen 回访素材包生成 · 基于 {pkg.date} 杭州旅行数据*")
+
+    return "\n".join(lines)
+
+
+def format_recall_json(pkg: RecallPackage, pretty: bool = True) -> str:
+    data = {
+        "date": pkg.date,
+        "summary": {
+            "total_materials": pkg.total_materials,
+            "hidden_material_count": pkg.hidden_material_count,
+            "memory_item_count": len(pkg.memory_items),
+            "unused_photo_count": len(pkg.unused_photos),
+            "favorite_location_count": len(pkg.favorite_locations),
+            "public_suggestion_count": len(pkg.public_suggestions),
+            "confirmation_item_count": len(pkg.confirmation_items),
+            "reshoot_suggestion_count": len(pkg.reshoot_suggestions),
+        },
+        "favorite_locations": pkg.favorite_locations,
+        "memory_items": [
+            {
+                "location": m.location,
+                "time_range": m.time_range,
+                "memory_type": m.memory_type,
+                "content": m.content,
+                "source_segment_id": m.source_segment_id,
+                "source_material_id": m.source_material_id,
+                "emotion_hint": m.emotion_hint,
+                "re_shareable": m.re_shareable,
+            }
+            for m in pkg.memory_items
+        ],
+        "unused_photos": [
+            {
+                "photo_id": p.photo_id,
+                "location": p.location,
+                "time": p.time,
+                "note": p.note,
+                "reason_unused": p.reason_unused,
+                "reusability_score": p.reusability_score,
+            }
+            for p in pkg.unused_photos
+        ],
+        "public_suggestions": [
+            {
+                "title": s.title,
+                "reason": s.reason,
+                "recommended_platforms": s.recommended_platforms,
+                "related_locations": s.related_locations,
+                "privacy_risk": s.privacy_risk,
+                "action_suggestion": s.action_suggestion,
+            }
+            for s in pkg.public_suggestions
+        ],
+        "confirmation_items": [
+            {
+                "content_summary": c.content_summary,
+                "material_type": c.material_type.value,
+                "material_type_label": MATERIAL_TYPE_LABELS.get(c.material_type, c.material_type.value),
+                "material_id": c.material_id,
+                "location": c.location,
+                "confirmation_type": c.confirmation_type,
+                "confirmation_type_label": CONFIRMATION_TYPE_LABELS.get(c.confirmation_type, c.confirmation_type),
+                "reason": c.reason,
+            }
+            for c in pkg.confirmation_items
+        ],
+        "reshoot_suggestions": [
+            {
+                "location": r.location,
+                "missing_aspect": r.missing_aspect,
+                "reason": r.reason,
+                "priority": r.priority,
+                "priority_label": PRIORITY_LABELS.get(r.priority, r.priority),
+                "example_scene": r.example_scene,
+            }
+            for r in pkg.reshoot_suggestions
+        ],
     }
     if pretty:
         return json.dumps(data, ensure_ascii=False, indent=2)
