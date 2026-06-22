@@ -75,18 +75,18 @@ class Checkin:
     notes: Optional[str] = None
     material_id: str = ""
 
-    def get_start_dt(self) -> Optional[datetime]:
+    def get_start_dt(self, reference_date: Optional[datetime] = None) -> Optional[datetime]:
         if self.start_time:
-            return self._parse_time(self.start_time)
+            return self._parse_time(self.start_time, reference_date)
         return None
 
-    def get_end_dt(self) -> Optional[datetime]:
+    def get_end_dt(self, reference_date: Optional[datetime] = None) -> Optional[datetime]:
         if self.end_time:
-            return self._parse_time(self.end_time)
+            return self._parse_time(self.end_time, reference_date)
         return None
 
     @staticmethod
-    def _parse_time(time_str: str) -> Optional[datetime]:
+    def _parse_time(time_str: str, reference_date: Optional[datetime] = None) -> Optional[datetime]:
         formats = [
             "%Y-%m-%d %H:%M",
             "%Y-%m-%d %H:%M:%S",
@@ -99,8 +99,15 @@ class Checkin:
             try:
                 dt = datetime.strptime(time_str, fmt)
                 if dt.year == 1900:
-                    today = datetime.now().date()
-                    dt = dt.replace(year=today.year, month=today.month, day=today.day)
+                    if reference_date:
+                        dt = dt.replace(
+                            year=reference_date.year,
+                            month=reference_date.month,
+                            day=reference_date.day
+                        )
+                    else:
+                        today = datetime.now().date()
+                        dt = dt.replace(year=today.year, month=today.month, day=today.day)
                 return dt
             except ValueError:
                 continue
@@ -116,9 +123,9 @@ class PhotoNote:
     privacy: PrivacyLevel = PrivacyLevel.PUBLIC
     material_id: str = ""
 
-    def get_time_dt(self) -> Optional[datetime]:
+    def get_time_dt(self, reference_date: Optional[datetime] = None) -> Optional[datetime]:
         if self.time:
-            return Checkin._parse_time(self.time)
+            return Checkin._parse_time(self.time, reference_date)
         return None
 
 
@@ -133,9 +140,9 @@ class Expense:
     privacy: PrivacyLevel = PrivacyLevel.PUBLIC
     material_id: str = ""
 
-    def get_time_dt(self) -> Optional[datetime]:
+    def get_time_dt(self, reference_date: Optional[datetime] = None) -> Optional[datetime]:
         if self.time:
-            return Checkin._parse_time(self.time)
+            return Checkin._parse_time(self.time, reference_date)
         return None
 
 
@@ -147,9 +154,9 @@ class Favorite:
     privacy: PrivacyLevel = PrivacyLevel.PUBLIC
     material_id: str = ""
 
-    def get_time_dt(self) -> Optional[datetime]:
+    def get_time_dt(self, reference_date: Optional[datetime] = None) -> Optional[datetime]:
         if self.time:
-            return Checkin._parse_time(self.time)
+            return Checkin._parse_time(self.time, reference_date)
         return None
 
 
@@ -161,9 +168,9 @@ class HandwrittenNote:
     privacy: PrivacyLevel = PrivacyLevel.PUBLIC
     material_id: str = ""
 
-    def get_time_dt(self) -> Optional[datetime]:
+    def get_time_dt(self, reference_date: Optional[datetime] = None) -> Optional[datetime]:
         if self.time:
-            return Checkin._parse_time(self.time)
+            return Checkin._parse_time(self.time, reference_date)
         return None
 
 

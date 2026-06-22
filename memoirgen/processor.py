@@ -1,6 +1,6 @@
 import json
 import uuid
-from typing import List, Tuple, Dict, Optional
+from typing import List, Tuple, Dict, Optional, Any
 from datetime import datetime, timedelta
 from collections import defaultdict
 
@@ -35,18 +35,31 @@ class TravelDataProcessor:
         self.warnings: List[str] = []
         self.corrections: List[str] = []
         self.sensitive_materials: List[SensitiveMaterial] = []
+        self.duplicate_materials: List[SensitiveMaterial] = []
+        self.day_reference_date: Optional[datetime] = None
+        self._parse_day_date()
         self._build_location_index()
+
+    def _parse_day_date(self):
+        for fmt in ["%Y-%m-%d", "%Y/%m/%d"]:
+            try:
+                self.day_reference_date = datetime.strptime(self.travel_day.date, fmt)
+                return
+            except ValueError:
+                continue
+        self.warnings.append(f"日期格式无法解析: {self.travel_day.date}，将使用当前日期作为参考")
+        self.day_reference_date = datetime.now()
 
     def _build_location_index(self):
         self.location_index: Dict[str, str] = {}
-        for loc in self.travel_day.known_locations:
-            self.location_index[loc.name.lower()] = loc.name
-            for alias in loc.aliases:
-                self.location_index[alias.lower()] = loc.name
         for canonical, aliases in HANGZHOU_LOCATION_ALIASES.items():
             self.location_index[canonical.lower()] = canonical
             for alias in aliases:
                 self.location_index[alias.lower()] = canonical
+        for loc in self.travel_day.known_locations:
+            self.location_index[loc.name.lower()] = loc.name
+            for alias in loc.aliases:
+                self.location_index[alias.lower()] = loc.name
 
     def _normalize_location(self, location_name: str) -> str:
         if not location_name:
@@ -59,26 +72,32 @@ class TravelDataProcessor:
 
     def process(self) -> ProcessResult:
         self._assign_material_ids()
+        self._normalize_locations()
 
         original_type_counts = self._count_materials_by_type()
+        total_all = sum(original_type_counts.values())
 
-        self._normalize_locations()
-        self._validate_and_correct_times()
         self._filter_sensitive_materials()
+        self._validate_and_correct_times()
+
         duplicate_photos = self._detect_duplicate_photos()
         self._merge_duplicate_photos(duplicate_photos)
+
         segments = self._merge_by_timeline_and_location()
         segments = self._generate_segment_metadata(segments)
 
+        public_type_counts = self._count_materials_by_type()
         used_type_counts = self._count_used_materials_by_type(segments)
         used = self._count_used_materials(segments)
-        total = sum(original_type_counts.values())
+        total_public = sum(public_type_counts.values())
 
-        if used > total:
-            used = total
+        if used > total_public:
+            used = total_public
 
         self.warnings = list(dict.fromkeys(self.warnings))
         self.corrections = list(dict.fromkeys(self.corrections))
+
+        self.sensitive_materials.extend(self.duplicate_materials)
 
         type_stats = {}
         for mtype in MaterialType:
@@ -86,19 +105,23 @@ class TravelDataProcessor:
             used_count = used_type_counts.get(mtype, 0)
             sens_count = len([
                 sm for sm in self.sensitive_materials
-                if sm.material_type == mtype
+                if sm.material_type == mtype and sm.reason.startswith("隐私级别")
+            ])
+            dup_count = len([
+                sm for sm in self.sensitive_materials
+                if sm.material_type == mtype and sm.reason.startswith("重复照片")
             ])
             type_stats[mtype] = MaterialTypeStats(
                 material_type=mtype,
                 total=orig,
                 used=used_count,
-                sensitive=sens_count
+                sensitive=sens_count + dup_count
             )
 
         return ProcessResult(
             segments=segments,
             sensitive_materials=self.sensitive_materials,
-            total_materials=total,
+            total_materials=total_all,
             used_materials=used,
             type_stats=type_stats,
             warnings=self.warnings,
@@ -157,12 +180,38 @@ class TravelDataProcessor:
                 h.location = self._normalize_location(h.location)
 
     def _validate_and_correct_times(self):
+        ref_date = self.day_reference_date
         all_times = []
+
         for c in self.travel_day.checkins:
             if c.start_time:
-                all_times.append((c.get_start_dt(), c, "start"))
+                dt = c.get_start_dt(ref_date)
+                if dt:
+                    all_times.append((dt, c, "start"))
             if c.end_time:
-                all_times.append((c.get_end_dt(), c, "end"))
+                dt = c.get_end_dt(ref_date)
+                if dt:
+                    all_times.append((dt, c, "end"))
+        for p in self.travel_day.photos:
+            if p.time:
+                dt = p.get_time_dt(ref_date)
+                if dt:
+                    all_times.append((dt, p, "photo"))
+        for e in self.travel_day.expenses:
+            if e.time:
+                dt = e.get_time_dt(ref_date)
+                if dt:
+                    all_times.append((dt, e, "expense"))
+        for f in self.travel_day.favorites:
+            if f.time:
+                dt = f.get_time_dt(ref_date)
+                if dt:
+                    all_times.append((dt, f, "favorite"))
+        for h in self.travel_day.handwritten:
+            if h.time:
+                dt = h.get_time_dt(ref_date)
+                if dt:
+                    all_times.append((dt, h, "handwritten"))
 
         all_times = [(t, obj, tag) for t, obj, tag in all_times if t is not None]
         all_times.sort(key=lambda x: x[0])
@@ -177,43 +226,174 @@ class TravelDataProcessor:
 
         if delta > timedelta(hours=24):
             self.warnings.append(
-                f"检测到跨天行程（时间跨度约 {delta.days} 天），请确认是否为同一天的记录。"
-                f" 已按时间顺序保留。"
+                f"检测到跨天行程（时间跨度约 {delta.days} 天），已按时间顺序保留并校正日期。"
             )
 
-        day_date = None
-        try:
-            day_date = datetime.strptime(self.travel_day.date, "%Y-%m-%d").date()
-        except ValueError:
-            try:
-                day_date = datetime.strptime(self.travel_day.date, "%Y/%m/%d").date()
-            except ValueError:
-                self.warnings.append(f"日期格式无法解析: {self.travel_day.date}")
+        has_cross_day = False
+        late_night = any(t[0].hour >= 22 for t in all_times)
+        early_morning = any(t[0].hour <= 2 for t in all_times)
+        if late_night and early_morning:
+            has_cross_day = True
+
+        for c in self.travel_day.checkins:
+            if c.start_time and c.end_time:
+                start = c.get_start_dt(ref_date)
+                end = c.get_end_dt(ref_date)
+                if start and end and end < start and start.hour > 12 and end.hour < 12:
+                    has_cross_day = True
+                    break
+
+        def _format_time(dt: datetime, original_str: str) -> str:
+            if " " in original_str:
+                return dt.strftime("%Y-%m-%d %H:%M")
+            return dt.strftime("%H:%M")
+
+        def _get_type_label(obj) -> str:
+            if isinstance(obj, Checkin):
+                return "打卡点"
+            elif isinstance(obj, PhotoNote):
+                return "照片"
+            elif isinstance(obj, Expense):
+                return "消费记录"
+            elif isinstance(obj, Favorite):
+                return "收藏"
+            elif isinstance(obj, HandwrittenNote):
+                return "手记"
+            return "记录"
+
+        def _correct_date_if_needed(dt: datetime, obj, field_name: str, original_str: str) -> datetime:
+            if dt.date() != ref_date.date():
+                if has_cross_day and dt.hour < 12:
+                    corrected = dt.replace(
+                        year=ref_date.year,
+                        month=ref_date.month,
+                        day=ref_date.day
+                    ) + timedelta(days=1)
+                    self.corrections.append(
+                        f"{_get_type_label(obj)} {self._get_obj_desc(obj)} 跨天记录，已校正为次日 {corrected.strftime('%Y-%m-%d %H:%M')}"
+                    )
+                else:
+                    corrected = dt.replace(
+                        year=ref_date.year,
+                        month=ref_date.month,
+                        day=ref_date.day
+                    )
+                    self.corrections.append(
+                        f"{_get_type_label(obj)} {self._get_obj_desc(obj)} 时间日期与行程日期不符，已校正为 {ref_date.date()}"
+                    )
+                return corrected
+            return dt
+
+        cross_day_adjusted = set()
 
         for c in self.travel_day.checkins:
             if not c.start_time and not c.end_time:
-                self.warnings.append(f"打卡点 '{c.location}' 缺少时间信息，将尝试根据上下文推断")
+                inferred = self._infer_time_for_location(c.location, all_times)
+                if inferred:
+                    c.start_time = _format_time(inferred, "00:00")
+                    self.corrections.append(
+                        f"打卡点 '{c.location}' 缺少时间信息，已根据上下文推断为 {c.start_time}"
+                    )
+                else:
+                    self.warnings.append(f"打卡点 '{c.location}' 缺少时间信息，已置于时间线末尾")
+                continue
 
             if c.start_time and c.end_time:
-                start = c.get_start_dt()
-                end = c.get_end_dt()
+                start = c.get_start_dt(ref_date)
+                end = c.get_end_dt(ref_date)
                 if start and end and end < start:
-                    self.corrections.append(
-                        f"打卡点 '{c.location}' 结束时间早于开始时间，已自动交换"
-                    )
-                    c.start_time, c.end_time = c.end_time, c.start_time
-
-            if day_date and c.start_time:
-                dt = c.get_start_dt()
-                if dt and dt.date() != day_date:
-                    self.corrections.append(
-                        f"打卡点 '{c.location}' 时间日期与行程日期不符，已校正为 {day_date}"
-                    )
-                    new_dt = dt.replace(year=day_date.year, month=day_date.month, day=day_date.day)
-                    if " " in c.start_time:
-                        c.start_time = new_dt.strftime("%Y-%m-%d %H:%M")
+                    if has_cross_day or (end.hour < 12 and start.hour > 12):
+                        end = end + timedelta(days=1)
+                        self.corrections.append(
+                            f"打卡点 '{c.location}' 跨天行程，已将结束时间校正为次日 {end.strftime('%Y-%m-%d %H:%M')}"
+                        )
+                        if " " in c.end_time:
+                            c.end_time = end.strftime("%Y-%m-%d %H:%M")
+                        else:
+                            c.end_time = (ref_date + timedelta(days=1)).strftime("%Y-%m-%d") + " " + c.end_time
+                        cross_day_adjusted.add(c.material_id)
                     else:
-                        c.start_time = new_dt.strftime("%H:%M")
+                        self.corrections.append(
+                            f"打卡点 '{c.location}' 结束时间早于开始时间，已自动交换"
+                        )
+                        c.start_time, c.end_time = c.end_time, c.start_time
+
+            if c.start_time and c.material_id not in cross_day_adjusted:
+                dt = c.get_start_dt(ref_date)
+                if dt:
+                    corrected = _correct_date_if_needed(dt, c, "start_time", c.start_time)
+                    if corrected != dt:
+                        c.start_time = _format_time(corrected, c.start_time)
+
+            if c.end_time and c.material_id not in cross_day_adjusted:
+                dt = c.get_end_dt(ref_date)
+                if dt:
+                    corrected = _correct_date_if_needed(dt, c, "end_time", c.end_time)
+                    if corrected != dt:
+                        c.end_time = _format_time(corrected, c.end_time)
+
+        timed_items = [
+            (self.travel_day.photos, "time", "照片"),
+            (self.travel_day.expenses, "time", "消费记录"),
+            (self.travel_day.favorites, "time", "收藏"),
+            (self.travel_day.handwritten, "time", "手记"),
+        ]
+
+        for items, time_field, desc in timed_items:
+            for item in items:
+                t = getattr(item, time_field)
+                if t:
+                    dt = item.get_time_dt(ref_date)
+                    if dt:
+                        if has_cross_day and dt.hour < 12 and " " not in t:
+                            corrected = dt + timedelta(days=1)
+                            self.corrections.append(
+                                f"{_get_type_label(item)} {self._get_obj_desc(item)} 跨天记录，已校正为次日 {corrected.strftime('%Y-%m-%d %H:%M')}"
+                            )
+                            setattr(item, time_field, _format_time(corrected, t))
+                        else:
+                            corrected = _correct_date_if_needed(dt, item, time_field, t)
+                            if corrected != dt:
+                                setattr(item, time_field, _format_time(corrected, t))
+
+    def _get_obj_desc(self, obj) -> str:
+        if hasattr(obj, 'location') and obj.location:
+            return f"'{obj.location}'"
+        if hasattr(obj, 'note') and obj.note:
+            return f"备注 '{obj.note[:20]}...'"
+        if hasattr(obj, 'content') and obj.content:
+            return f"手记 '{obj.content[:20]}...'"
+        return obj.material_id if hasattr(obj, 'material_id') else "记录"
+
+    def _infer_time_for_location(self, location: str, all_times: List[Tuple[datetime, Any, str]]) -> Optional[datetime]:
+        if not location:
+            return None
+        loc_times = []
+        for dt, obj, tag in all_times:
+            if hasattr(obj, 'location') and obj.location == location:
+                loc_times.append(dt)
+        if loc_times:
+            return sorted(loc_times)[len(loc_times) // 2]
+
+        location_times = defaultdict(list)
+        for dt, obj, tag in all_times:
+            if hasattr(obj, 'location') and obj.location:
+                location_times[obj.location].append(dt)
+
+        sorted_locs = sorted(location_times.keys(), key=lambda l: min(location_times[l]))
+        for i, loc in enumerate(sorted_locs):
+            if loc == location and i > 0:
+                prev_loc = sorted_locs[i - 1]
+                prev_times = location_times[prev_loc]
+                return max(prev_times) + timedelta(minutes=30)
+            elif loc == location and i == 0 and len(sorted_locs) > 1:
+                next_loc = sorted_locs[1]
+                next_times = location_times[next_loc]
+                return min(next_times) - timedelta(minutes=30)
+
+        if all_times:
+            return max(all_times, key=lambda x: x[0])[0] + timedelta(minutes=30)
+        return None
 
     def _is_private_or_sensitive(self, privacy: PrivacyLevel) -> bool:
         return privacy in (PrivacyLevel.PRIVATE, PrivacyLevel.SENSITIVE)
@@ -284,59 +464,105 @@ class TravelDataProcessor:
                 filtered_handwritten.append(h)
         self.travel_day.handwritten = filtered_handwritten
 
-    def _detect_duplicate_photos(self) -> Dict[str, List[PhotoNote]]:
-        note_groups: Dict[str, List[PhotoNote]] = defaultdict(list)
-        for p in self.travel_day.photos:
-            key = p.note.strip().lower() if p.note else p.photo_id
-            if key:
-                note_groups[key].append(p)
-        return {k: v for k, v in note_groups.items() if len(v) > 1}
+    def _detect_duplicate_photos(self) -> List[List[PhotoNote]]:
+        ref_date = self.day_reference_date
+        photos = self.travel_day.photos
+        duplicate_groups: List[List[PhotoNote]] = []
+        processed = set()
 
-    def _merge_duplicate_photos(self, duplicates: Dict[str, List[PhotoNote]]):
-        for note, photos in duplicates.items():
-            if len(photos) > 1:
+        for i, p1 in enumerate(photos):
+            if i in processed:
+                continue
+            group = [p1]
+            for j, p2 in enumerate(photos[i + 1:], i + 1):
+                if j in processed:
+                    continue
+                if self._is_duplicate_photo(p1, p2, ref_date):
+                    group.append(p2)
+                    processed.add(j)
+            if len(group) > 1:
+                duplicate_groups.append(group)
+                processed.add(i)
+
+        return duplicate_groups
+
+    def _is_duplicate_photo(self, p1: PhotoNote, p2: PhotoNote, ref_date: datetime) -> bool:
+        if p1.photo_id and p2.photo_id and p1.photo_id == p2.photo_id:
+            return True
+
+        t1 = p1.get_time_dt(ref_date)
+        t2 = p2.get_time_dt(ref_date)
+        loc1 = (p1.location or "").strip().lower()
+        loc2 = (p2.location or "").strip().lower()
+        note1 = (p1.note or "").strip().lower()
+        note2 = (p2.note or "").strip().lower()
+
+        if note1 and note2 and note1 == note2:
+            if loc1 and loc2 and loc1 == loc2:
+                if not t1 or not t2 or abs((t1 - t2).total_seconds()) < 600:
+                    return True
+            elif not loc1 and not loc2:
+                if not t1 or not t2 or abs((t1 - t2).total_seconds()) < 600:
+                    return True
+
+        if t1 and t2 and abs((t1 - t2).total_seconds()) < 60:
+            if loc1 and loc2 and loc1 == loc2:
+                if not note1 or not note2 or note1 == note2 or (note1 in note2 or note2 in note1):
+                    return True
+
+        if not t1 and not t2 and not loc1 and not loc2 and note1 and note2 and note1 == note2:
+            return True
+
+        return False
+
+    def _merge_duplicate_photos(self, duplicate_groups: List[List[PhotoNote]]):
+        for group in duplicate_groups:
+            if len(group) > 1:
+                primary = group[0]
+                dup_ids = [p.photo_id for p in group[1:]]
                 self.corrections.append(
-                    f"检测到重复照片备注: '{note[:30]}'（{len(photos)}张），已合并"
+                    f"检测到重复照片 ({len(group)}张): {', '.join(dup_ids)}，已合并至 {primary.photo_id}"
                 )
-                primary = photos[0]
-                for dup in photos[1:]:
-                    self.sensitive_materials.append(SensitiveMaterial(
+                for dup in group[1:]:
+                    self.duplicate_materials.append(SensitiveMaterial(
                         material_type=MaterialType.PHOTO,
                         material_id=dup.material_id,
                         reason="重复照片备注，已合并",
-                        description=f"重复照片已合并至: {primary.material_id} - {dup.note[:30]}"
+                        description=f"重复照片已合并至: {primary.material_id} - {dup.note[:30] if dup.note else dup.photo_id}"
                     ))
                     self.travel_day.photos.remove(dup)
 
     def _get_all_timed_items(self):
+        ref_date = self.day_reference_date
         items = []
         for c in self.travel_day.checkins:
-            dt = c.get_start_dt()
+            dt = c.get_start_dt(ref_date)
             if dt:
                 items.append((dt, "checkin", c))
         for p in self.travel_day.photos:
-            dt = p.get_time_dt()
+            dt = p.get_time_dt(ref_date)
             if dt:
                 items.append((dt, "photo", p))
         for e in self.travel_day.expenses:
-            dt = e.get_time_dt()
+            dt = e.get_time_dt(ref_date)
             if dt:
                 items.append((dt, "expense", e))
         for f in self.travel_day.favorites:
-            dt = f.get_time_dt()
+            dt = f.get_time_dt(ref_date)
             if dt:
                 items.append((dt, "favorite", f))
         for h in self.travel_day.handwritten:
-            dt = h.get_time_dt()
+            dt = h.get_time_dt(ref_date)
             if dt:
                 items.append((dt, "handwritten", h))
         items.sort(key=lambda x: x[0])
         return items
 
     def _find_checkin_for_time(self, items_time: datetime, checkins: List[Checkin]) -> Optional[Checkin]:
+        ref_date = self.day_reference_date
         for c in checkins:
-            start = c.get_start_dt()
-            end = c.get_end_dt()
+            start = c.get_start_dt(ref_date)
+            end = c.get_end_dt(ref_date)
             if start and end and start <= items_time <= end:
                 return c
             if start and abs((items_time - start).total_seconds()) < 3600:
@@ -352,12 +578,13 @@ class TravelDataProcessor:
         return None
 
     def _merge_by_timeline_and_location(self) -> List[MergedSegment]:
+        ref_date = self.day_reference_date
         segments: List[MergedSegment] = []
         matched_item_ids = set()
 
         sorted_checkins = sorted(
-            [c for c in self.travel_day.checkins if c.get_start_dt()],
-            key=lambda x: x.get_start_dt()
+            [c for c in self.travel_day.checkins if c.get_start_dt(ref_date)],
+            key=lambda x: x.get_start_dt(ref_date)
         )
         timed_items = self._get_all_timed_items()
 
@@ -371,8 +598,8 @@ class TravelDataProcessor:
             while j < len(sorted_checkins):
                 next_c = sorted_checkins[j]
                 if next_c.location == current.location:
-                    current_end = merged_checkins[-1].get_end_dt()
-                    next_start = next_c.get_start_dt()
+                    current_end = merged_checkins[-1].get_end_dt(ref_date)
+                    next_start = next_c.get_start_dt(ref_date)
                     if current_end and next_start:
                         gap = (next_start - current_end).total_seconds() / 60
                         if gap <= 120:
@@ -386,8 +613,8 @@ class TravelDataProcessor:
                 break
 
             segment_counter += 1
-            start_dt = merged_checkins[0].get_start_dt()
-            end_dt = merged_checkins[-1].get_end_dt()
+            start_dt = merged_checkins[0].get_start_dt(ref_date)
+            end_dt = merged_checkins[-1].get_end_dt(ref_date)
             if not end_dt and merged_checkins[-1].duration_minutes and start_dt:
                 end_dt = start_dt + timedelta(minutes=merged_checkins[-1].duration_minutes)
 
@@ -439,7 +666,7 @@ class TravelDataProcessor:
             segments.append(segment)
             i = j
 
-        untimed_checkins = [c for c in self.travel_day.checkins if not c.get_start_dt()]
+        untimed_checkins = [c for c in self.travel_day.checkins if not c.get_start_dt(ref_date)]
         for c in untimed_checkins:
             matched = False
             for seg in segments:
